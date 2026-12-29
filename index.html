@@ -71,6 +71,11 @@ dialog{background:#111525;border:1px solid #ffffff24;border-radius:20px;max-widt
 
 #stage.vertical.wide .media-frame{width:100%}
 @media(max-width:740px){#stage.vertical .media-frame{width:100%}}
+#quality{margin-left:auto;flex:none;font:inherit;font-size:14px;font-weight:600;background:#20273e;color:white;border:1px solid #ffffff42;border-radius:18px;padding:7px 10px;height:36px;cursor:pointer}
+#quality:focus-visible{outline:2px solid var(--gold)}
+#expand{margin-left:0}
+#stage.wide #quality{display:none}
+@media(max-width:480px){#quality{font-size:13px;padding:4px 6px}}
 </style>
 </head>
 <body>
@@ -95,7 +100,7 @@ dialog{background:#111525;border:1px solid #ffffff24;border-radius:20px;max-widt
 <p id="pageNotice" role="status" hidden></p>
 <main>
 <section id="top" class="hero">
-<div class="photo"><img src="cover.jpg" alt="Dirceu Da Silva 在蓝紫色舞台上张开双臂"></div>
+<div class="photo"><img src="cover.webp" alt="Dirceu Da Silva 在蓝紫色舞台上张开双臂"></div>
 <div class="wrap">
 <p class="kicker"><svg><use href="#cup"/></svg>2026 头马世界演讲比赛冠军</p>
 <h1>这辈子最棒的决定！</h1><p class="latin" lang="en">Best Decision Ever!</p>
@@ -105,10 +110,10 @@ dialog{background:#111525;border:1px solid #ffffff24;border-radius:20px;max-widt
 </div></section>
 <section class="wrap moments" id="clips">
 <div class="row"><h2>精彩片段</h2><div class="arrows"><button class="icon" id="prev" aria-label="上一组片段"><svg style="transform:rotate(180deg)"><use href="#arrow"/></svg></button><button class="icon" id="next" aria-label="下一组片段"><svg><use href="#arrow"/></svg></button></div></div>
-<div class="rail" id="rail"><button class="tile" data-open="main" data-start="31"><span class="still"><img src="scene-1.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>00:31</span></span><strong>只剩五秒</strong><span class="topic">落后两分，他把目光投向教练。</span></button><button class="tile" data-open="main" data-start="96"><span class="still"><img src="scene-2.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>01:36</span></span><strong>看台上的一声喊</strong><span class="topic">一句「那是我爸」，为什么能逗笑全场？</span></button><button class="tile" data-open="main" data-start="192"><span class="still"><img src="scene-3.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>03:12</span></span><strong>球还在空中</strong><span class="topic">慢动作里，他一人分饰三角。</span></button><button class="tile" data-open="main" data-start="218"><span class="still"><img src="scene-4.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>03:38</span></span><strong>十八岁的选择</strong><span class="topic">一次留学申请，怎么扯上了抛硬币？</span></button><button class="tile" data-open="main" data-start="332"><span class="still"><img src="scene-5.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>05:32</span></span><strong>爸爸走上楼来</strong><span class="topic">错过报名以后，他听到了怎样的回答？</span></button><button class="tile" data-open="main" data-start="378"><span class="still"><img src="scene-6.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>06:18</span></span><strong>轮到你出手了</strong><span class="topic">有没有一个决定，你一直没敢做？</span></button><button class="tile" data-open="main" data-start="412"><span class="still"><img src="scene-7.jpg" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>06:52</span></span><strong>球，进了吗？</strong><span class="topic">他猜到了观众最想问的问题。</span></button></div>
+<div class="rail" id="rail"><button class="tile" data-open="main" data-start="31"><span class="still"><img loading="lazy" src="scene-1.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>00:31</span></span><strong>只剩五秒</strong><span class="topic">落后两分，他把目光投向教练。</span></button><button class="tile" data-open="main" data-start="96"><span class="still"><img loading="lazy" src="scene-2.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>01:36</span></span><strong>看台上的一声喊</strong><span class="topic">一句「那是我爸」，为什么能逗笑全场？</span></button><button class="tile" data-open="main" data-start="192"><span class="still"><img loading="lazy" src="scene-3.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>03:12</span></span><strong>球还在空中</strong><span class="topic">慢动作里，他一人分饰三角。</span></button><button class="tile" data-open="main" data-start="218"><span class="still"><img loading="lazy" src="scene-4.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>03:38</span></span><strong>十八岁的选择</strong><span class="topic">一次留学申请，怎么扯上了抛硬币？</span></button><button class="tile" data-open="main" data-start="332"><span class="still"><img loading="lazy" src="scene-5.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>05:32</span></span><strong>爸爸走上楼来</strong><span class="topic">错过报名以后，他听到了怎样的回答？</span></button><button class="tile" data-open="main" data-start="378"><span class="still"><img loading="lazy" src="scene-6.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>06:18</span></span><strong>轮到你出手了</strong><span class="topic">有没有一个决定，你一直没敢做？</span></button><button class="tile" data-open="main" data-start="412"><span class="still"><img loading="lazy" src="scene-7.webp" alt=""><span class="stamp"><svg class="play"><use href="#play"/></svg>06:52</span></span><strong>球，进了吗？</strong><span class="topic">他猜到了观众最想问的问题。</span></button></div>
 </section>
 <section class="wrap study" id="analysis">
-<button class="poster" data-open="guide" aria-label="从头播放中文解读"><img loading="lazy" src="scene-8.jpg" alt="解读视频封面，演讲者在舞台上做出投篮动作"><span class="circle"><svg class="play"><use href="#play"/></svg></span><span class="stamp">04:26</span></button>
+<button class="poster" data-open="guide" aria-label="从头播放中文解读"><img loading="lazy" src="scene-8.webp" alt="解读视频封面，演讲者在舞台上做出投篮动作"><span class="circle"><svg class="play"><use href="#play"/></svg></span><span class="stamp">04:26</span></button>
 <div><div class="kicker"><svg><use href="#film"/></svg>中文解读</div><h2>球场上的三秒，怎么讲了两分钟？</h2><p class="muted">从「还剩五秒」到「还剩两秒」，他让观众跟着自己一起犹豫。听一遍现场原声，再看看这些停顿、笑声和伏笔是怎么安排的。</p><div id="insights" class="list"></div></div>
 </section>
 <section class="wrap read" id="read">
@@ -122,6 +127,7 @@ dialog{background:#111525;border:1px solid #ffffff24;border-radius:20px;max-widt
 <footer class="wrap"><div class="row"><span>演讲放映室　 /　Best Decision Ever!</span><a href="#top">返回顶部 ↑</a></div></footer>
 <dialog id="stage" aria-labelledby="playerTitle">
 <div class="mediahead"><strong id="playerTitle"></strong>
+<select id="quality" aria-label="播放清晰度"><option value="lite">流畅</option><option value="hd">高清</option></select>
 <button id="expand" type="button" title="全屏播放 (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span>全屏</span></button>
 <button class="icon" id="dismiss" aria-label="关闭播放器"><svg><use href="#close"/></svg></button></div>
 <div class="screen"><div class="media-frame"><video playsinline controls preload="none" id="video"></video><div id="loadState" hidden><span id="loadMessage" role="status"></span><button id="playNow" hidden>点击播放</button></div></div><div class="chapters" id="jumps"></div></div>
@@ -165,7 +171,8 @@ const rail=$('rail');
 function checkArrows(){$('prev').disabled=rail.scrollLeft<2;$('next').disabled=rail.scrollWidth-rail.scrollLeft-rail.clientWidth<3}
 function move(dir){const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft;rail.scrollBy({left:dir*step*Math.max(1,Math.floor(rail.clientWidth/step)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);rail.addEventListener('scroll',checkArrows);window.addEventListener('resize',checkArrows);checkArrows();
-const media=id=>({main:'speech.mp4',guide:'guide.mp4',word:'transcript.docx'})[id];
+const quality=$('quality');
+const media=id=>id==='word'?'transcript.docx':(id==='main'?'speech':'guide')+(quality.value==='lite'?'-lite':'')+'.mp4';
 const v=$('video'),stage=$('stage');let current='',token=0,selected=-1;
 const expand=$('expand');
 const screenIcon=on=>on?'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5':'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5';
@@ -271,9 +278,10 @@ function loading(label,manual=false){
 // A static host can return an entire MP4 instead of byte ranges.
 // A local Blob gives the native player a seekable source on every browser.
 function prepareMovie(id){
- if(mediaCache.has(id))return mediaCache.get(id);
+ const file=media(id);
+ if(mediaCache.has(file))return mediaCache.get(file);
  const task=(async()=>{
-  const response=await fetch(media(id)+'?mode=full',{cache:'no-store'});
+  const response=await fetch(file+'?mode=full',{cache:'no-store'});
   if(!response.ok||!response.headers.get('Content-Type')?.startsWith('video/'))throw new Error('Video unavailable');
   const size=Number(response.headers.get('Content-Length'));
   if(!response.body)return URL.createObjectURL(await response.blob());
@@ -283,15 +291,15 @@ function prepareMovie(id){
    if(done)break;
    parts.push(value);got+=value.byteLength;
    const pct=Math.floor(100*got/size);
-   if(size&&pct!==last&&stage.open&&current===id){
+   if(size&&pct!==last&&stage.open&&media(current)===file&&!v.controls){
     last=pct;loading('正在加载视频　'+Math.min(100,pct)+'%');
    }
   }
   if(!got)throw new Error('Empty video');
   return URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
  })();
- mediaCache.set(id,task);
- task.catch(()=>mediaCache.delete(id));
+ mediaCache.set(file,task);
+ task.catch(()=>mediaCache.delete(file));
  return task;
 }
 function beginMovie(serial){
@@ -303,13 +311,18 @@ function beginMovie(serial){
 }
 $('playNow').onclick=()=>beginMovie(token);
 let lastTarget=0;
+quality.onchange=()=>{
+ const resume=v.readyState>0&&!v.ended?v.currentTime:lastTarget;
+ v.pause();v.removeAttribute('src');v.load();
+ play(current,resume);
+};
 function play(id,t){
  const serial=++token;const review=id==='guide';
  lastTarget=t;
  $('playerTitle').textContent=review?'中文解读 · 这辈子最棒的决定！':'这辈子最棒的决定！';
  stage.classList.toggle('vertical',review);$('error').hidden=true;
  if(!stage.open)stage.showModal();
- if(id!==current){v.pause();v.controls=true;current=id;v.removeAttribute('src');v.poster=review?"scene-8.jpg":"cover.jpg";v.load();
+ if(id!==current){v.pause();v.controls=true;current=id;v.removeAttribute('src');v.poster=review?"scene-8.webp":"cover.webp";v.load();
  const items=review?guide:[[0,'报幕'],...moments.map(x=>[x[0],x[1]])];
  $('jumps').replaceChildren(...items.map(([at,title])=>{const b=document.createElement('button');b.className='jump';b.dataset.at=at;b.innerHTML='<time>'+clock(at)+'</time>'+title;b.onclick=()=>play(id,at);return b}))
  }
