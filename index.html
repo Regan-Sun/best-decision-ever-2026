@@ -273,7 +273,7 @@ function loading(label,manual=false){
 function prepareMovie(id){
  if(mediaCache.has(id))return mediaCache.get(id);
  const task=(async()=>{
-  const response=await fetch(media(id));
+  const response=await fetch(media(id)+'?mode=full',{cache:'no-store'});
   if(!response.ok||!response.headers.get('Content-Type')?.startsWith('video/'))throw new Error('Video unavailable');
   const size=Number(response.headers.get('Content-Length'));
   if(!response.body)return URL.createObjectURL(await response.blob());
@@ -338,7 +338,8 @@ async function loadCompleteMovie(id,t,serial){
  try{
   const url=await prepareMovie(id);
   if(serial!==token||!stage.open)return;
-  v.src=url;v.load();v.currentTime=t;beginMovie(serial);
+  v.preload='auto';v.src=url;v.load();
+  v.addEventListener('loadedmetadata',()=>{if(serial===token&&stage.open){v.currentTime=t;beginMovie(serial)}},{once:true});
  }catch{
   if(serial===token){loading('');$('error').hidden=false}
  }
@@ -348,7 +349,8 @@ v.ontimeupdate=highlight;v.onseeked=highlight;
 v.onerror=()=>{
  if(!stage.open)return;
  if(v.currentSrc.startsWith('http')&&v.controls){
-  loadCompleteMovie(current,v.currentTime||lastTarget,++token);
+  const resume=v.currentTime>0&&v.currentTime<v.duration-0.5?v.currentTime:lastTarget;
+  loadCompleteMovie(current,resume,++token);
   return;
  }
  loading('');$('error').hidden=false;
