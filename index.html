@@ -297,13 +297,15 @@ function prepareMovie(id){
 function beginMovie(serial){
  loading('');v.controls=true;
  v.play().then(highlight).catch(e=>{
-  if(serial!==token||e.name==='AbortError')return;
+  if(serial!==token||e.name==='AbortError'||!v.controls)return;
   if(e.name==='NotAllowedError')loading('',true);else $('error').hidden=false;
  });
 }
 $('playNow').onclick=()=>beginMovie(token);
+let lastTarget=0;
 function play(id,t){
  const serial=++token;const review=id==='guide';
+ lastTarget=t;
  $('playerTitle').textContent=review?'中文解读 · 这辈子最棒的决定！':'这辈子最棒的决定！';
  stage.classList.toggle('vertical',review);$('error').hidden=true;
  if(!stage.open)stage.showModal();
@@ -331,6 +333,7 @@ function play(id,t){
 }
 async function loadCompleteMovie(id,t,serial){
  v.pause();v.controls=false;
+ $('error').hidden=true;
  loading('正在加载视频…');
  try{
   const url=await prepareMovie(id);
@@ -341,7 +344,15 @@ async function loadCompleteMovie(id,t,serial){
  }
 }
 v.onwaiting=()=>{if(stage.open&&v.controls&&!v.paused)loading('正在缓冲…')};v.onplaying=()=>loading('');v.onpause=()=>{if(v.controls)loading('')};
-v.ontimeupdate=highlight;v.onseeked=highlight;v.onerror=()=>{loading('');if(stage.open)$('error').hidden=false};
+v.ontimeupdate=highlight;v.onseeked=highlight;
+v.onerror=()=>{
+ if(!stage.open)return;
+ if(v.currentSrc.startsWith('http')&&v.controls){
+  loadCompleteMovie(current,v.currentTime||lastTarget,++token);
+  return;
+ }
+ loading('');$('error').hidden=false;
+};
 $('dismiss').onclick=()=>stage.close();stage.addEventListener('close',()=>{++token;v.pause()});
 stage.onclick=e=>{if(e.target===stage){let r=stage.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)stage.close()}};
 document.addEventListener('click',e=>{
