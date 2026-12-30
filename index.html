@@ -127,9 +127,9 @@ dialog{background:#111525;border:1px solid #ffffff24;border-radius:20px;max-widt
 <footer class="wrap"><div class="row"><span>演讲放映室　 /　Best Decision Ever!</span><a href="#top">返回顶部 ↑</a></div></footer>
 <dialog id="stage" aria-labelledby="playerTitle">
 <div class="mediahead"><strong id="playerTitle"></strong>
-<select id="quality" aria-label="播放清晰度"><option value="lite">流畅</option><option value="hd">高清</option></select>
+<select id="quality" aria-label="播放方式与清晰度"><option value="lite">流畅</option><option value="hd">高清</option><option value="cache">缓存播放</option></select>
 <button id="expand" type="button" title="全屏播放 (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span>全屏</span></button>
-<button class="icon" id="dismiss" aria-label="关闭播放器"><svg><use href="#close"/></svg></button></div>
+<button class="icon" id="dismiss" autofocus aria-label="关闭播放器"><svg><use href="#close"/></svg></button></div>
 <div class="screen"><div class="media-frame"><video playsinline controls preload="none" id="video"></video><div id="loadState" hidden><span id="loadMessage" role="status"></span><button id="playNow" hidden>点击播放</button></div></div><div class="chapters" id="jumps"></div></div>
 </dialog>
 <script>
@@ -171,7 +171,7 @@ function checkArrows(){$('prev').disabled=rail.scrollLeft<2;$('next').disabled=r
 function move(dir){const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft;rail.scrollBy({left:dir*step*Math.max(1,Math.floor(rail.clientWidth/step)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);rail.addEventListener('scroll',checkArrows);window.addEventListener('resize',checkArrows);checkArrows();
 const quality=$('quality');
-const media=id=>id==='word'?'transcript.docx':(id==='main'?'speech':'guide')+(quality.value==='lite'?'-lite.mp4?rev=faststart1':'.mp4');
+const media=id=>id==='word'?'transcript.docx':(id==='main'?'speech':'guide')+(quality.value==='hd'?'.mp4':'-lite.mp4?rev=faststart1');
 const v=$('video'),stage=$('stage');let current='',token=0,selected=-1;
 const expand=$('expand');
 const screenIcon=on=>on?'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5':'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5';
@@ -278,7 +278,17 @@ function highlight(){
  if(i<0)i=0;if(i===selected)return;selected=i;
  list.forEach((b,k)=>b.classList.toggle('active',k===i));revealChapter();
 }
+// Keep the progressive MP4 path on Android WebViews.
+const nativeHls=!!v.canPlayType('application/vnd.apple.mpegurl')&&
+ (/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.vendor==='Apple Computer, Inc.');
+if(nativeHls)quality.add(new Option('分段播放','hls'),quality.options[2]);
 const mediaCache=new Map();
+let sourceKind='',slowAction=null;
+function playbackSource(){
+ if(quality.value==='cache')return 'cache';
+ if(quality.value==='hls'&&nativeHls)return 'hls';
+ return 'mp4';
+}
 let transfer=null;
 function stopTransfer(){
  if(!transfer)return;
@@ -287,10 +297,10 @@ function stopTransfer(){
  mediaCache.delete(file);
  controller.abort();
 }
-let slowTimer, retry=false, lastTarget=0, pendingSeek=false;
+let slowTimer=null, retry=false, lastTarget=0, pendingSeek=false;
 const seconds={main:457.6,guide:266.1};
 function loading(label,manual=false,again=false){
- retry=again;
+ retry=again;slowAction=null;
  $('playNow').textContent=again?'重新加载':'点击播放';
  $('loadState').hidden=!label&&!manual;
  $('loadMessage').hidden=!label;
@@ -306,7 +316,7 @@ function prepareMovie(id){
  transfer={file,controller};
  const task=(async()=>{
   const response=await fetch(file+(file.includes('?')?'&':'?')+'mode=full',{cache:'no-store',signal:controller.signal});
-  if(!response.ok||!response.headers.get('Content-Type')?.startsWith('video/'))throw new Error('Video unavailable');
+  if(response.status!==200||!response.headers.get('Content-Type')?.startsWith('video/'))throw new Error('Video unavailable');
   const size=Number(response.headers.get('Content-Length'));
   if(!response.body)return URL.createObjectURL(await response.blob());
   const reader=response.body.getReader(),parts=[];let got=0,last=-1;
@@ -319,7 +329,7 @@ function prepareMovie(id){
     last=pct;watchLoading(token);loading('正在加载视频　'+Math.min(100,pct)+'%');
    }
   }
-  if(!got)throw new Error('Empty video');
+  if(!got||(size&&got!==size))throw new Error('Incomplete video');
   return URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
  })();
  mediaCache.set(file,task);
@@ -333,12 +343,23 @@ function prepareMovie(id){
 function resumeTime(){
  return !pendingSeek&&v.readyState>0&&!v.ended?v.currentTime:lastTarget;
 }
+function cancelSlowTimer(){clearTimeout(slowTimer);slowTimer=null}
+// Only progress, not repeated waiting events, should postpone recovery.
 function watchLoading(serial){
- clearTimeout(slowTimer);
+ cancelSlowTimer();
+ const start=v.currentTime;
+ const streaming=sourceKind!=='cache'&&v.controls;
  slowTimer=setTimeout(()=>{
+  slowTimer=null;
   if(serial!==token||!stage.open)return;
-  loading('加载较慢，可继续等待或重试',true,true);
- },20000);
+  if(streaming){
+   if(v.paused)return;
+   if(!v.seeking&&v.readyState>=3&&v.currentTime>start+0.25)return;
+   loading('加载较慢，可继续等待或先缓存流畅版',true,true);
+   $('playNow').textContent='缓存后播放';
+   slowAction=()=>{quality.value='cache';play(current,resumeTime(),true)};
+  }else loading('加载较慢，可继续等待或重试',true,true);
+ },streaming?10000:20000);
 }
 function beginMovie(serial){
  loading('');v.controls=true;
@@ -346,22 +367,23 @@ function beginMovie(serial){
  v.play().then(()=>{
   if(serial!==token)return;
   highlight();
-  if(!v.seeking&&v.readyState>=3){clearTimeout(slowTimer);loading('')}
+  if(!v.seeking&&v.readyState>=3){cancelSlowTimer();loading('');if(sourceKind!=='cache')watchLoading(serial)}
  }).catch(e=>{
   if(serial!==token||e.name==='AbortError'||!v.controls)return;
-  clearTimeout(slowTimer);
+  cancelSlowTimer();
   if(e.name==='NotAllowedError')loading('',true);
   else if(!v.error)loading('暂时无法播放',true,true);
  });
 }
 $('playNow').onclick=()=>{
- if(retry)play(current,resumeTime(),true);
+ if(slowAction)slowAction();
+ else if(retry)play(current,resumeTime(),true);
  else beginMovie(token);
 };
 quality.onchange=()=>play(current,resumeTime(),true);
 function play(id,t,reload=false,switched=false){
  const serial=++token;const review=id==='guide';
- clearTimeout(slowTimer);
+ cancelSlowTimer();
  if(reload||id!==current)stopTransfer();
  lastTarget=t;pendingSeek=true;
  $('playerTitle').textContent=review?'中文解读 · 这辈子最棒的决定！':'这辈子最棒的决定！';
@@ -369,6 +391,7 @@ function play(id,t,reload=false,switched=false){
  if(!stage.open)stage.showModal();
  if(id!==current){
   reload=true;current=id;v.poster=review?"scene-8.webp":"cover.webp";
+  $('jumps').scrollLeft=0;$('jumps').scrollTop=0;
   const items=review?guide:[[0,'报幕'],...moments.map(x=>[x[0],x[1]])];
   $('jumps').replaceChildren(...items.map(([at,title])=>{const b=document.createElement('button');b.className='jump';b.dataset.at=at;b.innerHTML='<time>'+clock(at)+'</time>'+title;b.onclick=()=>play(id,at);return b}))
  }
@@ -376,12 +399,20 @@ function play(id,t,reload=false,switched=false){
  const active=()=>serial===token&&stage.open;
  const fail=()=>{
   if(!active())return;
-  clearTimeout(slowTimer);
-  v.pause();v.controls=true;
-  loading('视频加载失败，请重试或切换清晰度',true,true);
+  ++token;cancelSlowTimer();
+  v.pause();v.controls=true;v.removeAttribute('src');v.load();
+  loading('视频加载失败，请重试或切换播放方式',true,true);
  };
  const alternate=()=>{
-  if(switched)return fail();
+  if(sourceKind==='hls'){
+   quality.value='lite';
+   return play(id,resumeTime(),true,switched);
+  }
+  if(sourceKind==='cache'&&v.src.startsWith('blob:')){
+   mediaCache.delete(media(id));
+   URL.revokeObjectURL(v.src);
+  }
+  if(switched||quality.value==='cache')return fail();
   quality.value=quality.value==='lite'?'hd':'lite';
   play(id,resumeTime(),true,true);
  };
@@ -391,14 +422,15 @@ function play(id,t,reload=false,switched=false){
   if(!Number.isFinite(v.duration)||Math.abs(v.duration-seconds[id])>1){
    alternate();return;
   }
-  v.currentTime=lastTarget;
+  if(Math.abs(v.currentTime-lastTarget)>0.04)v.currentTime=lastTarget;
   if(!v.seeking&&Math.abs(v.currentTime-lastTarget)<0.5)pendingSeek=false;
  };
  const download=async()=>{
   if(!active()||!v.controls)return;
-  if(v.src.startsWith('blob:'))return alternate();
+  sourceKind='cache';
   v.controls=false;v.pause();v.onloadedmetadata=null;
-  loading('正在加载完整视频…');watchLoading(serial);
+  v.removeAttribute('src');v.load();
+  loading('正在缓存视频…');watchLoading(serial);
   try{
    const url=await prepareMovie(id);
    if(!active())return;
@@ -407,44 +439,57 @@ function play(id,t,reload=false,switched=false){
    v.src=url;v.load();
   }catch{if(active())alternate()}
  };
+ const recover=()=>{
+  if(sourceKind==='mp4')download();
+  else alternate();
+ };
  v.oncanplay=()=>{
-  if(active()&&v.controls&&pendingSeek&&!v.seeking&&Math.abs(v.currentTime-lastTarget)>1)download();
+  if(active()&&v.controls&&pendingSeek&&!v.seeking&&Math.abs(v.currentTime-lastTarget)>1)recover();
  };
  v.onerror=()=>{
-  if(!active()||!v.error)return;
+  if(!active()||!v.error||!v.hasAttribute('src'))return;
   lastTarget=resumeTime();pendingSeek=true;
-  if(v.src.startsWith('blob:'))alternate();
-  else download();
+  recover();
  };
  v.onseeked=()=>{
   if(!active()||!v.controls)return;
-  if(pendingSeek&&Math.abs(v.currentTime-lastTarget)>1){download();return}
+  if(pendingSeek&&Math.abs(v.currentTime-lastTarget)>1){recover();return}
   pendingSeek=false;highlight();
  };
  v.controls=true;
  v.onloadedmetadata=seek;
  if(reload||!v.hasAttribute('src')||v.error){
-  v.src=media(id);v.load();
+  sourceKind=playbackSource();
+  if(sourceKind==='cache'||(sourceKind==='mp4'&&mediaCache.has(media(id)))){download();return}
+  v.src=sourceKind==='hls'?(review?'guide.m3u8':'speech.m3u8'):media(id);
+  v.load();
  }else if(v.readyState>=1)seek();
  if(active()&&v.controls)beginMovie(serial);
 }
 v.onwaiting=()=>{
  if(stage.open&&v.controls&&!v.paused&&!retry){
-  loading('正在缓冲…');watchLoading(token);
+  loading('正在缓冲…');if(!slowTimer)watchLoading(token);
  }
 };
 v.onplaying=()=>{
  if(!stage.open||!v.controls||v.paused)return;
- clearTimeout(slowTimer);loading('');
+ cancelSlowTimer();loading('');
  if(!v.seeking&&Math.abs(v.currentTime-lastTarget)<1)pendingSeek=false;
+ if(sourceKind!=='cache')watchLoading(token);
 };
-v.onpause=()=>{if(v.paused&&v.controls&&!retry){clearTimeout(slowTimer);loading('')}};
+v.onpause=()=>{if(v.paused&&v.controls&&!retry){cancelSlowTimer();loading('')}};
 v.ontimeupdate=()=>{
- if(!pendingSeek&&v.readyState>0&&!v.ended)lastTarget=v.currentTime;
+ if(!pendingSeek&&v.readyState>0&&!v.ended){
+  if(stage.open&&v.controls&&!v.paused&&v.currentTime>lastTarget+0.01){
+   if(slowAction)loading('');
+   if(sourceKind!=='cache')watchLoading(token);
+  }
+  lastTarget=v.currentTime;
+ }
  highlight();
 };
 $('dismiss').onclick=()=>stage.close();
-stage.addEventListener('close',()=>{++token;clearTimeout(slowTimer);stopTransfer();v.pause();loading('')});
+stage.addEventListener('close',()=>{++token;cancelSlowTimer();stopTransfer();v.pause();loading('')});
 stage.onclick=e=>{if(e.target===stage){let r=stage.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)stage.close()}};
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-open]');if(b){play(b.dataset.open,Number(b.dataset.start||0));return}
