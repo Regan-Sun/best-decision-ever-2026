@@ -274,7 +274,8 @@ function revealChapter(){
 }
 window.addEventListener('resize',revealChapter);
 function highlight(){
- const list=Array.from($('jumps').children);let i=list.length-1;while(i>0&&Number(list[i].dataset.at)>v.currentTime+.04)i--;
+ const position=pendingSeek?lastTarget:v.currentTime;
+ const list=Array.from($('jumps').children);let i=list.length-1;while(i>0&&Number(list[i].dataset.at)>position+.04)i--;
  if(i<0)i=0;if(i===selected)return;selected=i;
  list.forEach((b,k)=>b.classList.toggle('active',k===i));revealChapter();
 }
@@ -340,6 +341,9 @@ function prepareMovie(id){
  });
  return task;
 }
+function atEnd(){
+ return v.ended||(Number.isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.15&&!v.seeking);
+}
 function resumeTime(){
  return !pendingSeek&&v.readyState>0&&!v.ended?v.currentTime:lastTarget;
 }
@@ -353,7 +357,7 @@ function watchLoading(serial){
   slowTimer=null;
   if(serial!==token||!stage.open)return;
   if(streaming){
-   if(v.paused)return;
+   if(v.paused||atEnd())return;
    if(!v.seeking&&v.readyState>=3&&v.currentTime>start+0.25)return;
    loading('加载较慢，可继续等待或先缓存流畅版',true,true);
    $('playNow').textContent='缓存后播放';
@@ -395,7 +399,7 @@ function play(id,t,reload=false,switched=false){
   const items=review?guide:[[0,'报幕'],...moments.map(x=>[x[0],x[1]])];
   $('jumps').replaceChildren(...items.map(([at,title])=>{const b=document.createElement('button');b.className='jump';b.dataset.at=at;b.innerHTML='<time>'+clock(at)+'</time>'+title;b.onclick=()=>play(id,at);return b}))
  }
- selected=-1;
+ selected=-1;highlight();
  const active=()=>serial===token&&stage.open;
  const fail=()=>{
   if(!active())return;
@@ -467,7 +471,7 @@ function play(id,t,reload=false,switched=false){
  if(active()&&v.controls)beginMovie(serial);
 }
 v.onwaiting=()=>{
- if(stage.open&&v.controls&&!v.paused&&!retry){
+ if(stage.open&&v.controls&&!v.paused&&!retry&&!atEnd()){
   loading('正在缓冲…');if(!slowTimer)watchLoading(token);
  }
 };
@@ -478,7 +482,9 @@ v.onplaying=()=>{
  if(sourceKind!=='cache')watchLoading(token);
 };
 v.onpause=()=>{if(v.paused&&v.controls&&!retry){cancelSlowTimer();loading('')}};
+v.onended=()=>{if(v.ended){cancelSlowTimer();loading('')}};
 v.ontimeupdate=()=>{
+ if(atEnd()&&v.controls&&!pendingSeek){cancelSlowTimer();loading('');highlight();return}
  if(!pendingSeek&&v.readyState>0&&!v.ended){
   if(stage.open&&v.controls&&!v.paused&&v.currentTime>lastTarget+0.01){
    if(slowAction)loading('');
